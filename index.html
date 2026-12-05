@@ -204,6 +204,17 @@ button.linkbtn:active{transform:none;box-shadow:none;opacity:.6}
   .bump{animation:bump .42s cubic-bezier(.34,1.56,.64,1)}
   @keyframes bump{35%{transform:scale(1.16)}}
   @media (prefers-reduced-motion:reduce){.rip,.bump,#home.homeIn *,.layer.show>.card>*{animation:none!important}.tg input::after{transition:none}}
+  /* ---- shop tab switching: sliding pill, directional slide, smooth height ---- */
+  .tabs{position:relative;background:#ece8f6;border-radius:14px;padding:3px;gap:0}
+  .tabs button{position:relative;z-index:1;background:transparent!important;border-radius:11px}
+  .tabs button.on{color:#fff}
+  .tabind{position:absolute;top:3px;bottom:3px;left:3px;width:0;border-radius:11px;background:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .38s cubic-bezier(.34,1.3,.64,1),width .38s cubic-bezier(.34,1.3,.64,1);pointer-events:none}
+  #shopBody{transition:height .32s cubic-bezier(.22,1,.36,1);overflow:hidden}
+  #shopBody.inR{animation:tabInR .32s cubic-bezier(.22,1,.36,1) both}
+  #shopBody.inL{animation:tabInL .32s cubic-bezier(.22,1,.36,1) both}
+  @keyframes tabInR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+  @keyframes tabInL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.tabind,#shopBody{transition:none}#shopBody.inR,#shopBody.inL{animation:none}}
 </style>
 </head>
 <body>
@@ -313,7 +324,7 @@ button.linkbtn:active{transform:none;box-shadow:none;opacity:.6}
   <div id="shop" class="layer dim">
     <div class="card">
       <div class="row" style="align-items:center"><h2 style="text-align:left;margin:0">Shop</h2><div style="text-align:right;font-weight:900" id="sCoins">🪙 0</div></div>
-      <div class="tabs"><button data-t="skins" class="on">Hoppers</button><button data-t="trails">Trails</button><button data-t="pass">Sky Pass</button><button data-t="coins">Coins</button></div>
+      <div class="tabs"><i class="tabind"></i><button data-t="skins" class="on">Hoppers</button><button data-t="trails">Trails</button><button data-t="pass">Sky Pass</button><button data-t="coins">Coins</button></div>
       <div id="shopBody"></div>
       <button class="ghost small" id="bShopClose">Back</button>
       <div class="proto">Prototype: purchases are simulated, nothing is charged.</div>
@@ -326,7 +337,7 @@ button.linkbtn:active{transform:none;box-shadow:none;opacity:.6}
       <div class="pill" style="background:var(--accent);color:#fff">ONE-TIME NEW PLAYER OFFER</div>
       <h2 style="margin-top:8px">Starter Pack</h2>
       <canvas id="offerSkin" width="120" height="120" style="width:90px;height:90px"></canvas>
-      <p style="font-weight:800">👑 Golden Hopper skin<br><i class="gc"></i>2,500 gold coins<br>⚡ Every ad reward, instantly — forever</p>
+      <p style="font-weight:800">👑 Golden Hopper skin<br><i class="gc"></i>2,500 gold coins</p>
       <p class="muted">One-time offer</p>
       <button class="gold" id="bOfferBuy">Get it — $1.99</button>
       <button class="ghost small" id="bOfferNo">No thanks</button>
@@ -558,7 +569,7 @@ const Shop = {
 function restoreOwned(key){
   if(key==='noads') S.noAds=true;
   else if(key==='pass') S.pass=true;
-  else if(key==='starter'){ S.starter=true; S.noAds=true; if(!S.skins.includes('golden')) S.skins.push('golden') }
+  else if(key==='starter'){ S.starter=true; if(!S.skins.includes('golden')) S.skins.push('golden') }
 }
 
 /* ---- Rewarded ads (Google AdMob) ---- */
@@ -1206,7 +1217,7 @@ function drawSkinPreview(c,id){ const x=c.getContext('2d'); x.setTransform(1,0,0
 function owned(kind,id){ return kind==='skins'?S.skins.includes(id):S.trails.includes(id) }
 function renderShop(){
   $('sCoins').innerHTML=COIN+S.coins.toLocaleString();
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===shopTab));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===shopTab)); requestAnimationFrame(()=>moveTabInd());
   const body=$('shopBody'); body.innerHTML='';
   if(shopTab==='skins'||shopTab==='trails'){
     const list=shopTab==='skins'?SKINS:TRAILS; const g=document.createElement('div'); g.className='grid';
@@ -1224,7 +1235,7 @@ function renderShop(){
   } else if(shopTab==='coins'){
     const packs=[{c:16000,p:Shop.price('coins16000','$19.99'),tag:'BEST VALUE',hl:1},{c:7000,p:Shop.price('coins7000','$9.99'),tag:'MOST POPULAR'},{c:3000,p:Shop.price('coins3000','$4.99')},{c:500,p:Shop.price('coins500','$0.99')}];
     if(!S.noAds) body.insertAdjacentHTML('beforeend','<div class="pack"><span>⚡ Ad-Free Rewards<br><small class="muted">Every ad reward, instantly — no video</small></span><button class="buy gold" data-buy="noads">'+Shop.price('noads','$3.99')+'</button></div>');
-    if(!S.starter) body.insertAdjacentHTML('beforeend','<div class="pack hl"><span>👑 Starter Pack<br><small class="muted">Golden Hopper + 2,500 gold coins + ad-free rewards</small></span><button class="buy red" data-buy="starter">'+Shop.price('starter','$1.99')+'</button></div>');
+    if(!S.starter) body.insertAdjacentHTML('beforeend','<div class="pack hl"><span>👑 Starter Pack<br><small class="muted">Golden Hopper + 2,500 gold coins</small></span><button class="buy red" data-buy="starter">'+Shop.price('starter','$1.99')+'</button></div>');
     packs.forEach(k=>body.insertAdjacentHTML('beforeend','<div class="pack'+(k.hl?' hl':'')+'">'+(k.tag?'<span class="tag">'+k.tag+'</span>':'')+'<span>'+COIN+k.c.toLocaleString()+'</span><button class="buy" data-buy="coins:'+k.c+':'+k.p+'">'+k.p+'</button></div>'));
     body.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>iap(b.dataset.buy));
   } else if(shopTab==='pass'){
@@ -1268,12 +1279,24 @@ $('cYes').onclick=()=>{ const [k,c]=pendingBuy.split(':');
   if(k==='pass'){S.pass=true}
   save(); hide('confirm'); sfx.pick(); toast('✅ Purchase complete (simulated)'); if($('shop').classList.contains('show'))renderShop(); else goHome(); };
 $('cNo').onclick=()=>hide('confirm');
-function grantStarter(){ S.starter=true; S.noAds=true; S.coins+=2500; if(!S.skins.includes('golden'))S.skins.push('golden'); S.skin='golden'; }
+function grantStarter(){ S.starter=true; S.coins+=2500; if(!S.skins.includes('golden'))S.skins.push('golden'); S.skin='golden'; }
 $('bOfferBuy').onclick=()=>{ hide('offer'); iap('starter') };
 $('bOfferNo').onclick=()=>hide('offer');
 $('bShop').onclick=()=>{ shopTab='skins'; renderShop(); show('shop') };
 $('bShopClose').onclick=()=>{ hide('shop'); goHome() };
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ if(shopTab!==b.dataset.t){ sfx.tab(); tick() } shopTab=b.dataset.t;renderShop()});
+const TAB_ORDER=['skins','trails','pass','coins'];
+function moveTabInd(instant){ const on=document.querySelector('.tabs button.on'), ind=document.querySelector('.tabs .tabind'); if(!on||!ind||!on.offsetWidth)return;
+  if(instant) ind.style.transition='none'; ind.style.width=on.offsetWidth+'px'; ind.style.transform='translateX('+(on.offsetLeft-3)+'px)';
+  if(instant){ void ind.offsetWidth; ind.style.transition='' } }
+function switchTab(t){ if(t===shopTab)return; sfx.tab(); tick();
+  const body=$('shopBody'), dir=TAB_ORDER.indexOf(t)>TAB_ORDER.indexOf(shopTab)?'inR':'inL', h0=body.offsetHeight;
+  shopTab=t; renderShop(); moveTabInd();
+  if(RM.matches)return;
+  body.classList.remove('inR','inL'); body.style.height='auto'; const h1=body.offsetHeight;
+  body.style.height=h0+'px'; void body.offsetWidth; body.classList.add(dir); body.style.height=h1+'px';
+  clearTimeout(body._t); body._t=setTimeout(()=>{ body.style.height=''; body.classList.remove(dir) },360) }
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.t));
+$('bShop').addEventListener('click',()=>requestAnimationFrame(()=>moveTabInd(true)));
 
 /* ================= FEVER ================= */
 function checkFever(){
