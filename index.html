@@ -1858,17 +1858,29 @@ function endRows(rows,mine){ return '<div class="lb">'+rows.map((r,i)=>'<div cla
 function endNudge(rows){ const i=rows.findIndex(r=>r.me), above=rows[i-1]; if(rows.length<=1) return ''; return '<div class="near" style="margin:8px 0 0">'+(above?'🎯 '+(above.h-rows[i].h).toLocaleString()+'m to pass '+above.n+(above.h-rows[i].h<=150?' · so close!':''):'👑 You lead all your friends!')+'</div>' }
 function endBoardHTML(h){
   const mine=Math.max(S.best,h), rows=END_FRIENDS.map(f=>({n:f.name,h:f.h})).concat([{n:'You',h:mine,me:1}]).sort((a,b)=>b.h-a.h);
-  return miniBoard(rows,'FRIENDS · HIGH SCORES','🌍 Top '+endPct(mine)+'% (demo)');
+  return miniBoard(rows,'WORLD · TOP 5','🌍 Top '+endPct(mine)+'% (demo)');
 }
 async function renderEndBoardNative(h){
   const wrap=$('lbWrap'), mine=Math.max(S.best,h);
-  if(!GC.signed){ wrap.innerHTML='<div class="lbnote">Sign in to Game Center in the iPhone Settings app to race your friends\' high scores.</div>'; return }
+  const full='<button class="linkbtn" id="bFullLb">Full leaderboard</button>';
+  const wire=()=>{ const b=$('bFullLb'); if(b) b.onclick=()=>GC.show(LB.best) };
+  if(!GC.signed){ wrap.innerHTML='<div class="lbnote">Sign in to Game Center in the iPhone Settings app to see the world top 5.</div>'; return }
   wrap.innerHTML='<div class="lbnote">Loading leaderboard…</div>'; await lastGCP;
-  const f=await GC.board('friends',10,LB.best,'allTime');
-  let rows=((f&&f.entries)||[]).map(e=>({n:e.me?'You':e.name,h:e.me?Math.max(e.score,mine):e.score,me:e.me}));
-  if(!rows.some(r=>r.me)) rows.push({n:'You',h:mine,me:1}); rows.sort((a,b)=>b.h-a.h); rows=rows.slice(0,7);
-  wrap.innerHTML=(rows.length<=1?'<div class="lbnote">Add friends in Game Center to race their high scores.</div>':miniBoard(rows,'FRIENDS · HIGH SCORES',''))+'<button class="linkbtn" id="bFullLb">Full leaderboard</button>';
-  const b=$('bFullLb'); if(b) b.onclick=()=>GC.show(LB.best);
+  const g=await GC.board('global',5,LB.best,'allTime');
+  if(!g){ wrap.innerHTML='<div class="lbnote">Couldn\'t load the world top 5. Check your connection.</div>'+full; wire(); return }
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let top=(g.entries||[]).slice(0,5).map((e,i)=>({r:e.rank||i+1,n:e.me?'You':e.name,h:e.me?Math.max(e.score,mine):e.score,me:!!e.me}));
+  top.sort((a,b)=>b.h-a.h||a.r-b.r);
+  const myRank=g.myRank||0;
+  const inTop=top.some(r=>r.me);
+  if(!top.length){ wrap.innerHTML='<div class="lbnote">No scores yet. Be the first on the world leaderboard!</div>'+full; wire(); return }
+  const row=(r,rank)=>'<div class="'+(r.me?'me':'')+'"><span>'+rank+'. '+esc(r.n)+'</span><span>'+r.h.toLocaleString()+'m</span></div>';
+  let html='<div class="lb">'+top.map((r,i)=>row(r,r.r||i+1)).join('');
+  if(!inTop && mine>0) html+='<div class="me"><span>'+(myRank?'#'+myRank.toLocaleString():'—')+' You</span><span>'+mine.toLocaleString()+'m</span></div>';
+  html+='</div>';
+  const right=myRank&&g.total?'🌍 Your rank #'+myRank.toLocaleString():'';
+  wrap.innerHTML='<div class="lbh"><span>WORLD · TOP 5</span><span>'+right+'</span></div>'+html+full;
+  wire();
 }
 function boardHTML(h){
   const official=S.daily[todayKey()];
